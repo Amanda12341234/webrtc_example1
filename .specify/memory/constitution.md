@@ -1,50 +1,202 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report:
+- Version change: 1.7.0 → 2.0.0
+- Rationale: Pivoted from a microservices to a monolithic backend architecture, per user request, while retaining HA, scalability, and security goals. This constitutes a major architectural change.
+- Modified sections:
+  - 一、微服務與高可用性架構 → 一、單體式高可用性架構
+  - 八、後端分層與部署
+- Added sections: None
+- Removed sections: None
+- Templates requiring updates:
+  - ⚠ pending: specs/001-module-specs-and-auth/plan.md ( invalidated by this change)
+  - ⚠ pending: specs/001-module-specs-and-auth/tasks.md (invalidated by this change)
+- Follow-up TODOs:
+  - TODO(RATIFICATION_DATE): 請確認專案的正式啟動日期。
+-->
+# 新安東京-視訊協作平台 專案章程
 
-## Core Principles
+## 核心原則
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### 一、單體式高可用性架構 (Monolithic High Availability Architecture)
+系統後端必須建立在一個統一的單體式 (Monolithic) 應用程式架構之上。為確保服務的穩定性、擴展性與高可用性 (HA)，此單體式應用程式的所有生產環境部署，皆必須在負載平衡器 (Load Balancer) 後方運行多個相同的實例 (instance)。此架構必須使用 API 閘道器，為所有客戶端請求提供一個統一且安全的入口點，高效地處理流量控制和請求路由。
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### 二、跨平台統一體驗
+必須為 iOS 和 Android 應用程式維護一個使用 Flutter 開發的單一、統一的程式碼庫。這能確保在所有行動平台上提供一致且高標準的使用者介面 (UI) 和使用者體驗 (UX)，並顯著提高開發、維護和部署的效率。對於桌面存取，必須使用漸進式網路應用程式 (PWA)，以提供沉浸式的、類似應用程式的體驗，並具備推播通知和背景更新等功能，從而無需單獨開發桌面應用程式。
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### 三、安全第一 (不可妥協)
+安全性至關重要，必須在系統的每一層都加以實作。
+- **加密標準:**
+    - **傳輸加密:** 所有客戶端與伺服器之間的資料傳輸，皆必須強制使用 WSS/HTTPS 進行加密，並禁用 SSLv3, TLS 1.0/1.1 等過時協定。
+    - **靜態資料加密:** 資料庫中儲存的敏感個資（如賠案號碼、裝置 ID）必須使用 AES-256 對稱加密。
+    - **密碼儲存:** 使用者密碼儲存必須使用 `scrypt` 演算法進行雜湊，並為每個密碼搭配一個唯一的隨機鹽值。
+    - **端對端加密 (E2EE):** 影音串流媒體必須使用 DTLS 進行金鑰交換，並透過 SRTP 實作端對端加密。
+- **帳號與密碼政策:**
+    - **密碼強度:** 密碼必須強制要求複雜性（包含大小寫字母、數字、特殊符號），長度至少為 8-12 字元。
+    - **密碼歷程:** 系統必須記錄使用者最近 3-5 次的密碼雜湊值，防止重複使用舊密碼。
+    - **密碼效期:** 密碼最長有效期為 90 天，到期前系統需主動提醒使用者更換。
+    - **帳號鎖定:** 連續登入失敗達 5 次的帳號將被鎖定 15 分鐘，所有鎖定事件都必須記錄。
+    - **連線逾時:** 使用者閒置連線超過 10 分鐘，系統必須自動將其登出。
+- **應用程式與行動安全:**
+    - **越獄/Root偵測:** 行動應用程式必須能偵測裝置是否已被越獄 (Jailbreak) 或 Root，若偵測到，應立即警告使用者並終止應用程式。
+    - **憑證釘選 (Certificate Pinning):** 行動應用程式必須實作憑證釘選（釘選公鑰雜湊），以防範中間人攻擊。
+    - **安全儲存:** API 金鑰和使用者憑證嚴禁以明文儲存於客戶端，必須存放於裝置的硬體安全模組中（如 Android Keystore, iOS Secure Enclave）。
+- **源碼與交付物安全:**
+    - **版本管控:** 所有專案原始碼必須強制納入 Git 進行版本管控，並設定嚴格的存取權限。所有程式碼變更必須透過合併請求 (Merge Request) 流程並經由審查後方可合併。
+    - **安全交付:** 所有軟體交付物（含原始碼、安裝包）必須隨附一份包含 SHA-256 雜湊值的檔案清單，以供接收方驗證完整性。
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### 四、專注主流設備兼容性
+測試和開發資源必須集中在 iOS 和 Android 平台最廣泛使用的主流行動設備上。目標是確保在大多數使用者擁有的設備上提供一個無瑕、快速且完美呈現的體驗。
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### 五、智慧高效通訊
+平台設計必須旨在消除溝通摩擦和延遲。
+- **智慧路由:** 核心通訊模組在分配案件時，必須依據客戶的地理區域以及技術員的閒置 (IDLE) 狀態，實作精準的智慧派案邏輯。
+- **視覺化協作工具:** 為加速問題診斷，平台必須提供即時的視覺化協作工具，包括遠端攝影機變焦/閃光燈控制和螢幕註釋（繪圖、標示），將口頭指導轉化為精確的視覺指令。
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### 六、法規遵循與資料治理
+系統的開發與維運必須嚴格遵守主管機關針對保險業的法規要求。
+- **委外管理:** 核心開發、測試與維運作業嚴禁在未經甲方書面同意的情況下進行複委託。
+- **事故應變:** 必須建立正式的資安事件應變程序。一旦發生資安事件，需於 30-60 分鐘內口頭通報，2 小時內提出正式書面報告，並於事件結束後提供根本原因分析 (RCA) 報告。
+- **資料生命週期管理:** 必須建立並遵循嚴謹的資料處理與銷毀程序。委外契約終止後，所有留存於開發環境的敏感資料必須被安全銷毀，銷毀過程需留下可供稽核的紀錄，並至少保存 3 至 5 年。
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### 七、稽核與日誌記錄
+為了確保系統操作的透明性與可追溯性，必須實作全面性的稽核與測試機制。
+- **日誌完整性:** 所有使用者的登入嘗試（不論成功或失敗）以及對敏感資料的存取、修改、匯出等所有 CRUD 操作，都必須留下詳盡的稽核日誌。
+- **日誌內容:** 日誌內容必須至少包含事件時間、執行者 ID、操作類型、目標對象、來源 IP 位址、設備 ID 及執行結果。
+- **不可竄改性:** 稽核日誌必須儲存於獨立且受保護的儲存空間，並定期備份，以確保其不可否認性與不可竄改性。日誌僅供具備授權的稽核人員調閱。
+- **自動化整合測試:** 專案中的核心業務流程必須隨附對應的 Playwright 整合測試腳本，以確保端對端流程的穩定性與正確性。
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+### 八、後端分層與部署 (Server Architecture)
+- **四層架構:** 後端系統必須嚴格遵循四層架構設計：`Controller -> Service -> Repository -> Model`。其中，Repository 層是與資料庫 `MSSQL (tmnewa_video)` 進行資料交換的唯一出口。
+- **統一後端專案:** 所有後端功能，包括 Web 業務服務 (Node.js/Express) 與 Signaling 信令服務 (Node.js)，都應在同一個統一的程式碼專案中進行開發，並透過模組化的方式進行內部邏輯分離。
+- **環境安全:** 考慮到需在 DMZ 區進行隔離部署，WebRTC 相關服務必須配置 Coturn 伺服器，以提供 STUN/TURN 功能，確保能穿透防火牆。
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### 九、前端 Monorepo 與多端分流 (Frontend Monorepo & Multi-App Routing)
+- **專案組織:** 前端專案必須採用 Monorepo 結構進行管理。此結構需明確隔離不同應用的原始碼，建立 `src/apps/admin` (管理後台) 和 `src/apps/technician` (技術員PWA) 兩個獨立目錄。共用的功能應存放於 `src/shared`，核心通訊層邏輯則存放於 `src/core`。
+- **角色分流:** 系統入口 (`App.jsx`) 必須實作一個入口守衛 (Guard)，根據使用者的角色權限 (`AccountRoles`) 自動進行路由分流。`ADMIN` 角色必須被導向至 `/admin` 的專屬佈局；`TECHNICIAN` 角色則必須導向至 `/technician` 的沉浸式 PWA 介面。
+- **PWA 特性:** 技術員端的 PWA 必須實作 Service Worker 以支援背景訊息推播 (Web Push) 與離線快取，並提供全螢幕、無網址列的類原生應用體驗。
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+### 十、核心業務邏輯規範 (Core Business Logic)
+- **座標正規化:** 為確保跨平台標註功能的一致性，必須在 `src/shared/utils/coordinate.js` 中實作一個座標正規化工具函式，能將裝置的絕對座標轉換為 0.0 至 1.0 的相對比例，反之亦然。
+- **影像系統拋轉:** 視訊過程中的截圖功能，嚴禁將圖片檔案儲存於本地伺服器。必須實作一個『檔案整合服務』，該服務負責將截圖檔案直接拋轉至指定的影像系統，並自動關聯對應的賠案 ID。
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+### 十一、身分驗證與授權模型 (Authentication and Authorization Model)
+- **Token 機制與生命週期:**
+    - 系統必須採用 JWT (JSON Web Token) 作為憑證。Access Token 的生命週期設定為 30 分鐘，Refresh Token 設定為 7 天。
+    - 必須實作 Refresh Token Rotation 機制，亦即每次使用 Refresh Token 更新 Access Token 時，都必須同步核發一個新的 Refresh Token，以增強安全性。
+- **多端儲存安全性 (Storage Strategy):**
+    - **Web (Admin):** 憑證相關資料必須儲存于設定為 `HttpOnly` 及 `Secure` 屬性的 Cookie 中，嚴禁讓客戶端 JavaScript 直接讀取，以防範 XSS 攻擊。
+    - **PWA (Technician):** 憑證可使用 IndexedDB 儲存，但必須搭配自定義的加密機制進行保護。
+    - **Flutter (App Client):** 【核心規範】嚴格禁止將憑證存於明文緩存或 SharedPreferences。所有憑證必須儲存於裝置原生提供的安全儲存區（iOS 使用 Keychain，Android 使用 EncryptedSharedPreferences 或同等級之硬體支持儲存區）。
+- **API 授權與責任層次 (Authorization Layers):**
+    - **角色控管 (RBAC):** API Gateway 或其後的第一層服務，必須能依據 `ADMIN`、`TECHNICIAN`、`APP_CLIENT` 等角色，對 API 端點進行基礎的存取過濾。
+    - **屬性控管 (ABAC):** 業務邏輯核心 (Service 層) 必須實作基於屬性的動態授權檢查。例如，需校驗該技術員是否隸屬於請求案件的地區 (Region)，或該使用者是否為案件所有者，才允許可存取。
+    - **責任劃分:** Token 的簽章驗證與過期檢查，由 API Gateway 負責；而涉及業務規則的具體權限校驗，則由 Service Layer 負責。
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+### 十二、環境組態與密鑰管理 (Configuration & Secrets Management)
+- **環境區分 (Environment Segregation):** 系統必須嚴格區分 DEV (開發)、SIT (系統整合測試)、UAT (使用者驗收) 與 PROD (正式生產區)。各環境的資料庫連線、API 端點與服務規格需使用獨立的組態進行配置。
+- **設定來源與優先級 (Config Sources):**
+    - **本機開發:** 僅允許使用 `.env` 檔案管理組態。
+    - **正式環境:** 絕對禁止在正式環境中使用任何明文組態檔。所有敏感配置（如資料庫密碼、API 金鑰）的唯一來源必須是作業系統環境變數，或是企業級的專用安全儲存方案（如 HashiCorp Vault）。
+- **密鑰輪替與管理策略 (Secret Rotation):**
+    - **密鑰輪替:** 資料庫密碼與外部服務的 API 金鑰，必須定義明確的定期輪替原則 (Rotation Policy)。應用程式必須具備熱載入 (Hot-reload) 或優雅重啟 (Graceful Restart) 的能力，以便在不中斷服務的情況下讀取新密鑰。
+    - **證書管理:** WSS/HTTPS 所使用的 TLS/SSL 證書需與 Nginx API Gateway 整合，其到期日必須納入系統監控，並建立自動化的更新或告警機制。
+- **開發嚴禁事項 (Strict Prohibitions):**
+    - **禁止硬編碼 (No Hardcoding):** 嚴禁將任何金鑰、密碼、甚至包含 IP 地址的連線字串以硬編碼(Hardcode)形式寫死在原始碼中。
+    - **禁止提交 (No Committing Secrets):** 嚴禁將任何包含密鑰或敏感組態的檔案（如 `.env`）提交至 Git 程式碼倉庫。`.gitignore` 檔案中必須明確包含 `.env.*` 與 `secrets/` 等模式，以防止意外提交。
+
+### 十三、CI/CD 與交付流程 (CI/CD & Delivery Pipeline)
+- **自動化流水線 (Pipeline Standards):**
+    - 每一次合併請求 (Merge Request) 都必須觸發一個自動化流水線，該流水線必須包含以下步驟：
+        1.  **品質檢查 (Lint):** 執行 ESLint 與 Prettier 等工具進行程式碼風格與品質校驗。
+        2.  **單元測試 (Unit Test):** 執行所有單元測試，確保核心商業邏輯的覆蓋率。
+        3.  **功能驗證 (E2E):** 執行 Playwright 腳本，驗證使用者分流、地區隔離等關鍵端對端場景。
+        4.  **資安掃描 (Security Scan):** 整合 SAST (靜態應用程式安全測試) 工具進行原始碼分析，並執行依賴項弱點掃描 (Dependency Check)。
+- **版本管理與標記 (Versioning):**
+    - 專案版本號必須嚴格遵守 SemVer (語意化版本) 規範（主版號.次版號.修訂號）。
+    - 每一次向 UAT 或 PROD 環境的正式交付，都必須在 Git 中建立對應的版本標籤 (Tag)，並同步產出此次交付的變更日誌 (Changelog)。
+- **部署策略與人為控管 (Deployment & Governance):**
+    - **部署模式:** 為確保正式環境服務不中斷，部署時應採用滾動更新 (Rolling Update) 或藍綠部署 (Blue-Green Deployment) 策略。
+    - **人工批准 (Manual Approval):** 所有涉及正式生產區 (Production) 的部署步驟，嚴禁全自動執行。流水線在此階段必須暫停，並等待指定的專案經理或技術顧問進行人工審核與批准 (Gatekeeping) 後，方可繼續發佈。
+- **地端環境適配:**
+    - CI/CD 流程的設計必須充分考慮地端部署的特性，特別是防火牆與網路隔離。必須規劃安全的路徑與機制，確保建置產物 (Build Artifacts) 能夠從開發網段被安全地傳輸至目標 DMZ 區域的伺服器上。
+
+### 十四、備份、災難復原與營運持續 (Backup, DR & BCP)
+- **資料備份策略 (Backup Strategy):**
+    - **MSSQL 備份頻率:** 必須實作每日完整備份 (Full Backup) 及每小時事務紀錄備份 (Transaction Log Backup)。
+    - **保留期限:** 所有備份檔案必須保留至少 180 天，並實作異地或異機存放，以防範單點故障。
+    - **影像系統備份:** 拋轉至影像系統的檔案應遵循該系統之備份策略，但本系統必須保留詳細的拋轉紀錄日誌以供追溯。
+- **復原目標定義 (RPO / RTO):**
+    - **RPO (復原點目標):** 系統必須確保在發生災難時，資料的遺失量不超過 1 小時。
+    - **RTO (復原時間目標):** 核心通訊服務必須能在 4 小時內完成災難切換並恢復正常運作。
+- **災難復原演練 (DR Drill):**
+    - **演練頻率:** 相關人員必須每半年至少執行一次完整的災難復原演練，以驗證備份檔案的有效性及標準作業程序的準確性。
+    - **程序文件化:** 必須制定並維護一份詳盡的《系統還原作業程序書》，確保在緊急情況下，非開發人員亦能依循手冊進行系統復原。
+- **高可用性設計 (High Availability):**
+    - **雙機冗餘:** 依據正式區規格，Service Server 與 Signaling Server 皆必須實作 Active-Active 或 Active-Passive 的雙機冗餘配置，並配合 Load Balancer 達成服務不中斷的目標。
+
+## 技術堆疊
+
+本專案將遵循以下核准的技術堆疊：
+- **前端 (行動應用):** Flutter
+- **前端 (網頁/桌面):** React.js, 漸進式網路應用程式 (PWA)
+- **後端服務 (AP):** Node.js + Express.js
+- **訊號服務:** Node.js
+- **API 閘道器:** Nginx
+- **資料庫:** MSSQL (沿用現有基礎設施)
+- **雲端/部署:** 客戶端本地伺服器 (Client's local server)
+
+## 治理機制
+
+本章程是所有專案原則和技術指南的唯一真理來源。所有開發、程式碼審查和架構決策都必須與之保持一致。
+- **合規性:** 所有的合併請求 (Pull Request) 都必須審查其是否符合此處概述的原則。任何偏離都需要明確的理由和批准。
+- **修訂:** 對本章程的任何修改都需要一份記錄在案的提案，經過專案負責人的審查，並在修改具有後向不相容性時提供明確的遷移計劃。
+
+## 附錄 A：責任分界 (Responsibility Matrix & Data Ownership)
+
+此附錄旨在明確定義甲方（新安東京）與乙方（開發供應商）在專案生命週期中的職責。
+
+### 1. 資料所有權與管理 (Data Ownership)
+- **甲方 (新安東京):**
+    - 擁有所有原始及衍生的業務資料，包含但不限於：用戶個人資料、賠案 ID、通話的錄音錄影檔，以及最終存放在影像系統中的所有檔案。
+- **乙方 (供應商):**
+    - 僅作為資料處理者，負責相關處理邏輯的開發與維護。
+    - 嚴禁在未獲甲方明確書面授權的情況下，以任何形式複製、快取或在正式環境之外留存任何業務資料。
+
+### 2. 基礎設施與環境佈建 (Environment & Infrastructure)
+- **甲方責任:**
+    - 提供所有地端伺服器資源 (VM)。
+    - 提供 MSSQL 資料庫的存取權限與連線資訊。
+    - 負責 Nginx API Gateway 的安裝、配置與維護。
+    - 提供及管理所有環境所需的 SSL 證書。
+    - 依據乙方提供的需求，設定 DMZ 區的網路與防火牆規則。
+- **乙方責任:**
+    - 提供所有應用程式的安裝包或容器映像檔。
+    - 提供 Signaling Server 與 Coturn 的詳細配置參數及安裝建議。
+    - 在甲方提供的環境中，執行應用程式的部署、調校與優化。
+
+### 3. 系統整合責任 (System Integration)
+- **影像系統整合:**
+    - **甲方:** 提供影像系統的 API 規格文件、網路端點及專用測試環境。
+    - **乙方:** 負責開發「檔案整合服務 (模組 4030)」，並確保檔案拋轉邏輯符合甲方 API 規範。
+- **簡訊/推播路徑:**
+    - **甲方:** 提供簡訊 Gateway 與 Web Push 推播伺服器 (如 APNS/FCM) 的存取權限與憑證。
+    - **乙方:** 負責開發信令觸發邏輯，對接甲方提供的服務以發送通知。
+
+### 4. 資安與合規性 (Security & Compliance)
+- **乙方責任:**
+    - 確保所有交付的原始碼均符合本憲章定義的技術規範（如 scrypt 雜湊、JWT 安全存取等）。
+    - 負責在交付前完成所有必要的弱點掃描 (SAST, Dependency Check)，並修復中高風險漏洞。
+- **甲方責任:**
+    - 負責執行或委託第三方執行上線前的滲透測試 (Penetration Test)。
+    - 擁有最終的資安稽核批准權。
+
+### 5. 維運與災難復原 (O&M & DR)
+- **甲方責任:**
+    - 負責執行憲章所定義的每日實體備份作業。
+    - 負責硬體層級的故障排除與災難切換。
+- **乙方責任:**
+    - 提供詳盡的《系統還原作業程序書》。
+    - 在災難復原過程中，提供 RPO/RTO 相關的技術諮詢。
+    - 當系統因應用程式邏輯異常而無法運作時，提供緊急修復支援 (Hotfix)。
+
+**版本**: 2.0.0 | **批准日期**: TODO(RATIFICATION_DATE) | **最後修訂**: 2026-01-09

@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: mssql-server
+    environment:
+      MSSQL_PID: "Developer"
+      ACCEPT_EULA: "Y"
+      MSSQL_DATABASE: "webrtc_example_db"
+      MSSQL_USER: "sa"
+      SA_PASSWORD: "SqlAdmin#2026!@" # User provided password
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssqldb:/var/opt/mssql
+
+volumes:
+  mssqldb:
